@@ -1746,6 +1746,15 @@ async function pushToCloudGist(silent = false) {
   const s = APP.settings;
   if (!s.syncToken) throw new Error('请先填写 GitHub Token');
   const dump = await dbAPI.exportFullBackup();
+  // Never upload syncToken into GitHub Gist (GitHub Secret Scanning auto-revokes tokens found in Gists!)
+  if (dump?.stores?.settings) {
+    dump.stores.settings = dump.stores.settings.map((entry) => {
+      if (entry.key === 'global' && entry.value) {
+        return { ...entry, value: { ...entry.value, syncToken: '' } };
+      }
+      return entry;
+    });
+  }
   const payload = {
     description: '编年史 RP (v3) 私有云同步存档',
     public: false,
@@ -1772,7 +1781,6 @@ async function pushToCloudGist(silent = false) {
   s.syncGistId = data.id;
   s.lastSyncedAt = new Date().toISOString();
   await dbAPI.saveSettings(s);
-  if (!silent) renderSettings();
   return { gistId: data.id };
 }
 
