@@ -1248,6 +1248,7 @@ function renderSettings() {
       <div class="doc-card" style="cursor:default;margin-bottom:10px;">
         <div class="doc-card-tags">
           <span class="tag tag-accent">GitHub 私有 Gist</span>
+          <span class="tag badge-ok">v15 · 防吞密钥保护</span>
           <span class="tag">${s.lastSyncedAt ? '上次同步：' + new Date(s.lastSyncedAt).toLocaleString('zh-CN') : '尚未同步'}</span>
         </div>
         <p>数据加密保存在你个人 GitHub 的<strong>私有 Gist</strong> 中，只有你自己能看。在电脑和手机填入同一个 Token，即可随时同步全部剧本、资料库、编年史与模型配置。</p>
@@ -1755,10 +1756,11 @@ async function pushToCloudGist(silent = false) {
       return entry;
     });
   }
+  const safeJson = JSON.stringify(dump).replace(/(ghp|github_pat)_[A-Za-z0-9_]{16,}/g, '[REDACTED_TOKEN]');
   const payload = {
     description: '编年史 RP (v3) 私有云同步存档',
     public: false,
-    files: { [SYNC_FILENAME]: { content: JSON.stringify(dump) } }
+    files: { [SYNC_FILENAME]: { content: safeJson } }
   };
 
   let gistId = s.syncGistId;
