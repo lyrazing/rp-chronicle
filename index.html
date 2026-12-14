@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="mist">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#dce8f0" />
+  <title>编年史 RP · 长剧情记忆引擎</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-bookshelf" class="icon-btn" title="剧情书架" aria-label="剧情书架">☰</button>
+        <div class="story-heading">
+          <div class="story-title-row">
+            <h1 id="current-story-title">加载中...</h1>
+            <span id="consistency-badge" class="badge badge-ok" title="跨文档一致性状态">状态同步</span>
+          </div>
+          <div id="current-story-subtitle" class="story-subtitle">第 0 轮 · 未归档 0/30</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-open-drawer" class="pill-btn" title="打开资料库与记忆">资料库</button>
+        <button id="btn-open-settings" class="icon-btn" title="模型与规范设置" aria-label="设置">⚙</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Live State Ribbon -->
+    <section id="state-ribbon" class="state-ribbon">
+      <div class="ribbon-main" id="btn-toggle-ribbon">
+        <span class="ribbon-dot"></span>
+        <span id="ribbon-summary" class="ribbon-text">时间地点加载中...</span>
+        <span class="ribbon-chevron">▾</span>
+      </div>
+      <div id="ribbon-detail" class="ribbon-detail hidden">
+        <div class="ribbon-grid">
+          <div><label>当前时间</label><span id="rd-time">-</span></div>
+          <div><label>当前地点</label><span id="rd-location">-</span></div>
+          <div><label>有效轮次</label><span id="rd-turns">-</span></div>
+          <div><label>归档进度</label><span id="rd-archive">-</span></div>
+        </div>
+        <div class="ribbon-anchor">
+          <label>最新切入锚点</label>
+          <p id="rd-anchor">-</p>
+        </div>
+        <div id="ribbon-desync-alert" class="desync-alert hidden">
+          <div class="desync-text" id="desync-message">检测到跨文档锚点不一致</div>
+          <button id="btn-fix-desync" class="btn-small btn-danger">一键对齐锚点</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chat Feed -->
+    <main id="chat-feed" class="chat-feed" aria-live="polite"></main>
+
+    <!-- Quick Commands Bar -->
+    <div class="quick-bar">
+      <button class="chip-btn" data-cmd="存档">存档</button>
+      <button class="chip-btn" data-cmd="读档">读档</button>
+      <button class="chip-btn" data-cmd="检查存档">检查存档</button>
+      <button class="chip-btn" data-cmd="生成迁移存档">生成迁移存档</button>
+      <button class="chip-btn chip-accent" id="btn-open-extra">✨ 万字番外</button>
+      <button class="chip-btn chip-accent" id="btn-open-import">导入 .md</button>
+    </div>
+
+    <!-- Bottom Composer -->
+    <footer class="composer">
+      <div class="composer-meta">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label class="toggle-inline">
+            <input type="checkbox" id="chk-valid-rp" checked />
+            <span>计入有效轮次</span>
+          </label>
+          <label class="toggle-inline">
+            <input type="checkbox" id="chk-ensemble" checked />
+            <span>🎭 群像模式</span>
+          </label>
+        </div>
+        <span id="provider-pill" class="provider-pill">Mock 模拟器</span>
+      </div>
+      <div class="composer-row">
+        <textarea id="chat-input" rows="1" placeholder="输入剧情动作、对白，或直接发送：存档 / 读档 / 检查存档 / 生成迁移存档..."></textarea>
+        <button id="btn-send" class="send-btn" title="发送">发送</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Left Bookshelf Overlay -->
+  <aside id="bookshelf-modal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-panel sheet-left">
+      <div class="sheet-header">
+        <h2>多剧情书架</h2>
+        <button class="icon-btn close-sheet" data-close="bookshelf-modal">✕</button>
+      </div>
+      <div class="sheet-actions">
+        <button id="btn-new-story" class="btn-primary">+ 新建空白剧情</button>
+        <button id="btn-import-story" class="btn-secondary">从 .md 导入剧情</button>
+      </div>
+      <div id="story-list" class="card-list"></div>
+      <div class="sheet-footer">
+        <button id="btn-theme-toggle" class="btn-ghost">切换深色/雾蓝主题</button>
+        <button id="btn-export-all" class="btn-ghost">导出整库备份</button>
+        <label class="btn-ghost file-label">导入备份<input type="file" id="input-import-all" accept=".json" hidden /></label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Memory & Multi-Doc Library Drawer -->
+  <aside id="drawer-modal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-panel sheet-right">
+      <div class="sheet-header">
+        <h2>资料库与记忆中心</h2>
+        <button class="icon-btn close-sheet" data-close="drawer-modal">✕</button>
+      </div>
+      <nav class="tab-bar" id="drawer-tabs">
+        <button class="tab-btn active" data-tab="docs">长期资料</button>
+        <button class="tab-btn" data-tab="chronicle">编年史</button>
+        <button class="tab-btn" data-tab="state">RP状态</button>
+        <button class="tab-btn" data-tab="worldbook">世界书</button>
+        <button class="tab-btn" data-tab="firewall">信息差/物品</button>
+      </nav>
+      <div id="drawer-body" class="drawer-body"></div>
+    </div>
+  </aside>
+
+  <!-- Settings & v3 Rules Modal -->
+  <aside id="settings-modal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet-panel sheet-full">
+      <div class="sheet-header">
+        <h2>模型接入与 v3 规范设置</h2>
+        <button class="icon-btn close-sheet" data-close="settings-modal">✕</button>
+      </div>
+      <nav class="tab-bar" id="settings-tabs">
+        <button class="tab-btn active" data-stab="model">模型引擎</button>
+        <button class="tab-btn" data-stab="sync">☁️ 云同步</button>
+        <button class="tab-btn" data-stab="prompt">系统提示词</button>
+        <button class="tab-btn" data-stab="resources">01–10 规范</button>
+      </nav>
+      <div id="settings-body" class="drawer-body"></div>
+    </div>
+  </aside>
+
+  <!-- Generic Inspector / Editor / Import Modal -->
+  <div id="dialog-modal" class="dialog-overlay hidden" aria-hidden="true">
+    <div class="dialog-card">
+      <div class="sheet-header">
+        <h3 id="dialog-title">详情</h3>
+        <button class="icon-btn" id="btn-close-dialog">✕</button>
+      </div>
+      <div id="dialog-body" class="dialog-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

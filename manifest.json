@@ -1,0 +1,17 @@
+{
+  "name": "编年史 RP · 长剧情记忆引擎",
+  "short_name": "编年史RP",
+  "description": "面向长剧情角色扮演（v3 累加编年史版）的本地优先 PWA 记忆引擎",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#eaf2f7",
+  "theme_color": "#dce8f0",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%236c8ea4'/%3E%3Ctext x='96' y='122' text-anchor='middle' font-size='88' fill='%23ffffff' font-family='sans-serif'%3E%E7%BA%AA%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
